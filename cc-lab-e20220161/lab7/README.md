@@ -77,7 +77,7 @@ The scripts use CloudShell's AWS credentials or the API Invoke URL. They contain
 1. **Why can `Apple / Red` and `Apple / Green` coexist?** The primary key combines `Name` and `Color`. The names match, but the colors differ, so they are separate items.
 2. **Why does the API's GET method send POST to DynamoDB?** The client uses HTTP GET, but API Gateway invokes DynamoDB's `GetItem` action with an HTTP POST request containing a JSON key.
 3. **What does the GET mapping template do?** It creates the JSON expected by `GetItem`: `TableName` is `Fruits`; `Name` comes from `{name}`; `Color` comes from `?color=...`. Both key values are DynamoDB strings (`S`).
-4. **What happened without `color`?** I have not recorded this test yet. `GetItem` needs both key parts. To make API Gateway reject a missing required `color` parameter with HTTP 400, its GET method needs a [request validator](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-method-request-validation.html) that checks query string parameters; the **Required** flag alone does not guarantee validation. Run `curl -i 'https://ynj6zsz0n6.execute-api.us-east-1.amazonaws.com/v1/fruit/Apple'` in CloudShell and replace this note with the actual status and response.
+4. **What happened without `color`?** I ran `curl -i 'https://ynj6zsz0n6.execute-api.us-east-1.amazonaws.com/v1/fruit/Apple'` in CloudShell. The HTTP status was **200**, but the JSON body contained a DynamoDB `ValidationException`: `The AttributeValue for a key attribute cannot contain an empty string value. Key: Color`. The GET mapping supplied an empty `Color` because the query parameter was missing, and DynamoDB rejected the incomplete key. The HTTP 200 status did not mean the lookup succeeded. A [request validator](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-method-request-validation.html) configured for required query parameters would reject the request before the DynamoDB integration.
 5. **One advantage and one limit of direct integration:** Simple reads and writes need no separate server or Lambda function to maintain. Complex validation and business rules are harder to express with mapping templates alone.
 
 ## Problems and how I solved them
@@ -86,11 +86,11 @@ The first image intended for the GET mapping template showed method test logs in
 
 ## AI note
 
-An AI assistant helped organize this report and check the screenshots against the lab requirements. I verified the table items, API methods, GET mapping template, stage URL, and successful request results against my own screenshots. The missing-`color` result still needs direct verification.
+An AI assistant helped organize this report and check the screenshots against the lab requirements. I verified the table items, API methods, GET mapping template, stage URL, and successful request results against my own screenshots. I also verified the missing-`color` result against the CloudShell `curl` output.
 
 ## Clean up
 
-After capturing the remaining evidence, delete the API and table if they are no longer needed. Their deletion has not been verified.
+All seven screenshots have been captured. Delete the API and table if they are no longer needed. Their deletion has not been verified.
 
 - [ ] `FruitsAPI` deleted.
 - [ ] `Fruits` table deleted.
