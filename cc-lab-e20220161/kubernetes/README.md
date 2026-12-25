@@ -47,6 +47,10 @@ kubectl get pods,services
 curl http://localhost:8080/whoami
 ```
 
+The saved v2 files were also applied successfully, and `/whoami` returned the v2 response:
+
+![Successful v2 rollout and whoami response](images/Run-saved-V2.png)
+
 ## Part 2: Amazon EKS
 
 Not started in this report. Add the Learner Lab user name and AWS evidence after completing the EKS tasks.
