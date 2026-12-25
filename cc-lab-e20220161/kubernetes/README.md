@@ -3,9 +3,11 @@
 - Student name: Pang Lythong
 - Student ID: e20220161
 - Part 1 date: 25 December 2026
-- Part 2 status: Pending Amazon EKS work
+- Part 2 dates: 25–26 December 2026
+- Learner Lab user: `voclabs/user5623095=PANG_LYTHONG`
+- AWS Region: `us-east-1` (US East, N. Virginia)
 
-This repository contains the local Kubernetes work for [Part 1 of the lab](https://github.com/RathpiseyAlpha/ITC-I5GIC-CC/blob/main/labs/kubernetes/kubernetes-instruction.md). The application and manifests currently describe **v2**. Part 2 and its five AWS screenshots are still pending.
+This repository documents both parts of the [Kubernetes and Amazon EKS lab](https://github.com/RathpiseyAlpha/ITC-I5GIC-CC/blob/main/labs/kubernetes/kubernetes-instruction.md). All nine requested screenshots are included. The checked-in application and Deployment manifest describe the **local v2** image; the CloudShell copy used the ECR image for EKS.
 
 ## Part 1: Kubernetes on my computer
 
@@ -53,30 +55,55 @@ The saved v2 files were also applied successfully, and `/whoami` returned the v2
 
 ## Part 2: Amazon EKS
 
-Not started in this report. Add the Learner Lab user name and AWS evidence after completing the EKS tasks.
+The same Campus Tickets application was moved to the `tickets-eks` cluster in the Learner Lab. The v2 image was pushed to ECR so the EKS nodes could pull it, and a `LoadBalancer` Service provided an external address. The console screenshots show the Learner Lab user named above.
+
+| Setting | Local Kubernetes | Amazon EKS |
+| --- | --- | --- |
+| Container image | `tickets-web:v2` | `251003799009.dkr.ecr.us-east-1.amazonaws.com/tickets-web:v2` |
+| Nodes | One `docker-desktop` node | Two Ready EC2 nodes in `tickets-nodes` |
+| Service address | `localhost:8080` | Load balancer DNS name on port `8080` |
+| Team code | `none` in the checked-in manifest | `T11-B9RF` in the AWS `/whoami` response |
+
+The checked-in `k8s/deployment.yaml` retains the local image name and team code. Its image reference must be changed to the ECR URI when deploying it on EKS.
 
 ### 5. EKS cluster
 
-_Add `images/05-eks-cluster.png`._
+The `tickets-eks` cluster is **Active** in `us-east-1` and uses Kubernetes 1.37. The screenshot was taken while the `tickets-nodes` node group was still being created; the later node screenshot shows the node group active.
+
+![Active tickets-eks cluster in the Learner Lab](images/05-eks-cluster.png)
 
 ### 6. Image in ECR
 
-_Add `images/06-ecr-image.png`._
+The private ECR repository `tickets-web` contains the **v2** image. The CloudShell output shows a successful `docker push` to `251003799009.dkr.ecr.us-east-1.amazonaws.com/tickets-web:v2`; the ECR Images tab lists the tag.
+
+![ECR tickets-web repository with the v2 image and successful push](images/06-ecr-image.png)
 
 ### 7. Nodes
 
-_Add `images/07-eks-nodes.png`._
+The managed node group `tickets-nodes` is **ACTIVE** with no reported health issues. Both EC2 nodes are **Ready**:
+
+- `ip-172-31-5-178.ec2.internal`
+- `ip-172-31-82-214.ec2.internal`
+
+![EKS Compute view and CloudShell showing two Ready nodes](images/07-eks-nodes.png)
 
 ### 8. Application on AWS
 
-- Web address: _Add the load balancer URL_
-- Tested by: _Add whether you worked alone or with a team and the tests passed_
+The `tickets-web` Service created an internet-facing Classic Load Balancer. Its DNS name in the EC2 console is the application's AWS address:
 
-_Add `images/08-load-balancer.png`._
+`http://abbbdcb910bd34863a10693bd57219e6-832140184.us-east-1.elb.amazonaws.com:8080`
+
+The CloudShell `curl` check in the node-drain screenshot returned `v2`, student ID `e20220161`, a pod name, an EC2 node name, and team code `T11-B9RF`. This confirms that the endpoint answered during that check. Results from the instructor's full team test are not recorded here. At the moment of the load balancer screenshot, its console showed **1 of 2 instances in service**; a later target health check is not included.
+
+![Internet-facing load balancer and its DNS name](images/08-load-balancer.png)
 
 ### 9. High availability
 
-_Record which node was drained and where its pods moved. Add `images/09-node-drain.png`._
+I drained `ip-172-31-5-178.ec2.internal` with `--ignore-daemonsets --delete-emptydir-data`. Before the drain, it ran pod `tickets-web-78b4fb6f54-9cpkp`; the other two application pods were on `ip-172-31-82-214.ec2.internal`. Afterward, the replacement pod `tickets-web-78b4fb6f54-fgm2j` and the other two pods were all **1/1 Running** on `ip-172-31-82-214.ec2.internal`. The Deployment reported a successful rollout, and `/whoami` still returned v2 through the load balancer.
+
+CloudShell showed temporary pod-disruption-budget warnings while evicting system pods, then reported `node/ip-172-31-5-178.ec2.internal drained`. An `uncordon` command and final cleanup are not shown in the provided evidence.
+
+![CloudShell showing pods before and after the node drain](images/09-node-drain.png)
 
 ## Files
 
@@ -95,7 +122,7 @@ _Record which node was drained and where its pods moved. Add `images/09-node-dra
 
 ## Problems and solutions
 
-No issues are recorded for Part 1. Add any issues encountered during Part 2 here.
+No issues are recorded for Part 1. During Part 2, the cluster screenshot was captured while the node group was still being created and showed two node health issues. The later Compute screenshot shows an ACTIVE node group, two Ready nodes, and zero node health issues. The drain briefly retried evictions because of system pod disruption budgets; it eventually completed and the application still answered. The load balancer screenshot showed only one of two instances in service, so the health of its second target remains unverified in this report.
 
 ## Clean up
 
