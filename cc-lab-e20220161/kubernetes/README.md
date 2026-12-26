@@ -7,7 +7,7 @@
 - Learner Lab user: `voclabs/user5623095=PANG_LYTHONG`
 - AWS Region: `us-east-1` (US East, N. Virginia)
 
-This repository documents both parts of the [Kubernetes and Amazon EKS lab](https://github.com/RathpiseyAlpha/ITC-I5GIC-CC/blob/main/labs/kubernetes/kubernetes-instruction.md). All nine requested screenshots are included. The checked-in application and Deployment manifest describe the **local v2** image; the CloudShell copy used the ECR image for EKS.
+This report follows the [Kubernetes and Amazon EKS lab instructions](https://github.com/RathpiseyAlpha/ITC-I5GIC-CC/blob/main/labs/kubernetes/kubernetes-instruction.md) and its [submission template](https://github.com/RathpiseyAlpha/ITC-I5GIC-CC/blob/main/labs/kubernetes/README.md). All nine required screenshot files are in `images/`. The saved application and Deployment manifest describe **local v2**; the EKS deployment used the v2 image in ECR and a team code supplied during the game.
 
 ## Part 1: Kubernetes on my computer
 
@@ -62,48 +62,68 @@ The same Campus Tickets application was moved to the `tickets-eks` cluster in th
 | Container image | `tickets-web:v2` | `251003799009.dkr.ecr.us-east-1.amazonaws.com/tickets-web:v2` |
 | Nodes | One `docker-desktop` node | Two Ready EC2 nodes in `tickets-nodes` |
 | Service address | `localhost:8080` | Load balancer DNS name on port `8080` |
-| Team code | `none` in the checked-in manifest | `T11-B9RF` in the AWS `/whoami` response |
+| Team code | `none` in the saved manifest | The game verified update code `T11-9077` on every AWS pod |
 
-The checked-in `k8s/deployment.yaml` retains the local image name and team code. Its image reference must be changed to the ECR URI when deploying it on EKS.
+The saved `k8s/deployment.yaml` retains the local image name and `TEAM_CODE: none`. To deploy it on EKS, change the image to the ECR URI and set the team's current game code before applying it. Game scaling and code changes were made in the live AWS deployment; the saved local manifest still specifies three replicas.
 
 ### 5. EKS cluster
 
-The `tickets-eks` cluster is **Active** in `us-east-1` and uses Kubernetes 1.37. The screenshot was taken while the `tickets-nodes` node group was still being created; the later node screenshot shows the node group active.
+The `tickets-eks` cluster is **Active** in `us-east-1`, uses Kubernetes 1.37, and shows two nodes and zero node health issues.
 
 ![Active tickets-eks cluster in the Learner Lab](images/05-eks-cluster.png)
 
 ### 6. Image in ECR
 
-The private ECR repository `tickets-web` contains the **v2** image. The CloudShell output shows a successful `docker push` to `251003799009.dkr.ecr.us-east-1.amazonaws.com/tickets-web:v2`; the ECR Images tab lists the tag.
+The private ECR repository `tickets-web` contains the **v2** image at `251003799009.dkr.ecr.us-east-1.amazonaws.com/tickets-web:v2`.
 
-![ECR tickets-web repository with the v2 image and successful push](images/06-ecr-image.png)
+![ECR tickets-web image details showing the v2 tag and URI](images/06-ecr-image.png)
 
 ### 7. Nodes
 
-The managed node group `tickets-nodes` is **ACTIVE** with no reported health issues. Both EC2 nodes are **Ready**:
+The managed node group `tickets-nodes` is **Active** with zero node health issues. Both `t3.medium` EC2 nodes are **Ready**:
 
-- `ip-172-31-5-178.ec2.internal`
-- `ip-172-31-82-214.ec2.internal`
+- `ip-172-31-10-121.ec2.internal`
+- `ip-172-31-94-138.ec2.internal`
 
-![EKS Compute view and CloudShell showing two Ready nodes](images/07-eks-nodes.png)
+![EKS Compute view showing two Ready nodes in the active tickets-nodes group](images/07-eks-nodes.png)
 
 ### 8. Application on AWS
 
-The `tickets-web` Service created an internet-facing Classic Load Balancer. Its DNS name in the EC2 console is the application's AWS address:
+The `tickets-web` Service created an internet-facing Classic Load Balancer. The EC2 console shows **2 of 2 instances in service**. Its DNS name matches the address entered in the game:
 
 `http://abbbdcb910bd34863a10693bd57219e6-832140184.us-east-1.elb.amazonaws.com:8080`
 
-The CloudShell `curl` check in the node-drain screenshot returned `v2`, student ID `e20220161`, a pod name, an EC2 node name, and team code `T11-B9RF`. This confirms that the endpoint answered during that check. Results from the instructor's full team test are not recorded here. At the moment of the load balancer screenshot, its console showed **1 of 2 instances in service**; a later target health check is not included.
+The game screenshot shows that this address answered with the team's code and continued answering through the first six tests. The game still marked clean-up as **Now** when the screenshot was taken.
 
-![Internet-facing load balancer and its DNS name](images/08-load-balancer.png)
+![Internet-facing load balancer with matching DNS name and two instances in service](images/08-load-balancer.png)
+
+### Team game: Room 20, Player 11
+
+The supplied game screenshot shows **6 of 7 tests passed** for player Pang Lythong. These are results at the time of that screenshot, not a claim that clean-up has finished.
+
+| Test | Game result | Evidence shown in the game |
+| --- | --- | --- |
+| Online | Passed | The page answered with the team code. |
+| Load spreading | Passed | Three pods answered at one address. |
+| Self-healing | Passed | A deleted pod was replaced while the address stayed the same. |
+| Scaling | Passed | Five pods answered at one address. |
+| Update without downtime | Passed | `T11-9077` was live on every pod; none of 400 requests was missed. |
+| Node drain | Passed | All five pods moved to one node while the page kept answering. |
+| Clean-up | Pending | The game displayed **Now** and the page still answered. |
+
+The later CloudShell screenshot shows all five game pods running on `ip-172-31-10-121.ec2.internal` after `ip-172-31-94-138.ec2.internal` was drained. It also shows the drained node uncordoned and both nodes Ready.
+
+![Five game pods on one node after draining the other node](images/game-node-drain.png)
+
+The game displayed **0 of 4 console pictures found** for `05-eks-cluster.png` through `08-load-balancer.png` when its screenshot was taken. Those four files are included in this submission. After the push, refresh the game and check that it detects them. Capture all required evidence before performing clean-up.
 
 ### 9. High availability
 
-I drained `ip-172-31-5-178.ec2.internal` with `--ignore-daemonsets --delete-emptydir-data`. Before the drain, it ran pod `tickets-web-78b4fb6f54-9cpkp`; the other two application pods were on `ip-172-31-82-214.ec2.internal`. Afterward, the replacement pod `tickets-web-78b4fb6f54-fgm2j` and the other two pods were all **1/1 Running** on `ip-172-31-82-214.ec2.internal`. The Deployment reported a successful rollout, and `/whoami` still returned v2 through the load balancer.
+For the lab's Task 10, I drained `ip-172-31-5-178.ec2.internal` with `--ignore-daemonsets --delete-emptydir-data`. Before the drain, that node ran one `tickets-web` pod and the other two were on `ip-172-31-82-214.ec2.internal`. The screenshot shows the drain command, the replacement pod and all three pods **1/1 Running** on the remaining node afterward. A `/whoami` request through the load balancer still returned v2, student ID `e20220161`, and the then-current team code `T11-B9RF`.
 
-CloudShell showed temporary pod-disruption-budget warnings while evicting system pods, then reported `node/ip-172-31-5-178.ec2.internal drained`. An `uncordon` command and final cleanup are not shown in the provided evidence.
+CloudShell retried some system-pod evictions because of disruption budgets, then reported the node drained. This is an earlier capture with different EC2 node names from the updated Compute screenshot. The separate game screenshot above records the later five-pod node-drain test.
 
-![CloudShell showing pods before and after the node drain](images/09-node-drain.png)
+![CloudShell showing three pods before and after the lab node drain](images/09-node-drain.png)
 
 ## Files
 
@@ -122,11 +142,11 @@ CloudShell showed temporary pod-disruption-budget warnings while evicting system
 
 ## Problems and solutions
 
-No issues are recorded for Part 1. During Part 2, the cluster screenshot was captured while the node group was still being created and showed two node health issues. The later Compute screenshot shows an ACTIVE node group, two Ready nodes, and zero node health issues. The drain briefly retried evictions because of system pod disruption budgets; it eventually completed and the application still answered. The load balancer screenshot showed only one of two instances in service, so the health of its second target remains unverified in this report.
+No issues are recorded for Part 1. During the node drain, CloudShell retried evictions of some system pods because of their disruption budgets; the drain completed and the game confirmed the page kept answering. The updated console screenshots show two Ready nodes, zero node health issues, and two of two load balancer instances in service. The game had not detected the four required console screenshots at the time of the supplied game screenshot; check its count again after this commit is pushed.
 
 ## Clean up
 
-- [ ] Delete the Kubernetes application and confirm its AWS load balancer is gone.
+- [ ] After the game finds screenshots `05`–`08`, delete the Kubernetes application with `kubectl delete -f k8s/` and confirm its AWS load balancer is gone. This is the game's seventh test.
 - [ ] Delete the EKS node group and cluster.
 - [ ] Delete the ECR repository.
 - [ ] Confirm no lab EC2 nodes remain running.
